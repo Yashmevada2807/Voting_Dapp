@@ -4,25 +4,103 @@ pragma solidity ^0.8.28;
 
 contract ElectionVoting {
 
-    address public owner;
+    address public immutable owner;
 
     constructor(){
         owner = msg.sender;
     }
 
     struct Election{
-        uint id;
+        uint256 id;
         string name;
         bool isActive;
     }
 
-    mapping(address => Election) public elections;
-    event CreateElection(uint id, string name, bool isActive);
-
-    function createElection(address _candidateAdd, uint _id, string memory _name, bool _isActive) public {
-        elections[_candidateAdd] = Election(_id, _name, _isActive);
-        emit CreateElection(_id, _name, _isActive);
+    struct Candidate{
+        uint256 id;
+        string partyName;
+        string name;
+        uint256 votingCount;
     }
 
+    mapping(uint256 => Election) public elections;
+    event CreateElection(uint id, string name, bool isActive);
+    mapping(uint256 => mapping(uint256 => Candidate)) public candidates;
+    event CreateCandidate(uint elecId, uint candidId);
+    mapping(uint256 => uint256) public candidateCount;
+    mapping(uint256 => mapping(address => bool)) hasVoted;
+    event Voted(uint256 elecId, uint candidId, address voter );
+
+
+
+    function createElection( 
+        uint256 _id,
+        string calldata _name 
+    ) external {
+        require(elections[_id].id == 0, "Election already Exist");
+        elections[_id] = Election(_id, _name, false);
+        emit CreateElection(_id, _name, false);
+    }
+
+    function startElection(uint256 _id) external {
+        require(elections[_id].id != 0, "Election does not exist");
+        require(!elections[_id].isActive, "Election already started");
+        elections[_id].isActive = true;
+    }
+
+    function stopElection(uint256 _id) external {
+        require(elections[_id].id != 0, "Election does not exist");
+        require(elections[_id].isActive  , "Elections already completed");
+        elections[_id].isActive = false; 
+    }
+
+    function applyCandidate(
+        uint256 _electionId, 
+        string calldata _partyName, 
+        string calldata _name
+    ) external {
+        require(elections[_electionId].id != 0, "Election does not exist");
+        require(!elections[_electionId].isActive, "Election is already started ");
+        uint256 candidId = ++candidateCount[_electionId];
+        require(candidates[_electionId][candidId].id != 0, "Candidate already exist");
+        candidates[_electionId][candidId] = Candidate(candidId, _partyName, _name, 0);
+        emit CreateCandidate(_electionId, candidId); 
+    }
+
+    function voteCandidate(
+        uint256 _electionId, 
+        uint256 _candidateId
+    ) external {
+        require(elections[_electionId].id != 0, "Election does not exist");
+        require(elections[_electionId].isActive, "Election is not active yet");
+        require(!hasVoted[_electionId][msg.sender], "Vote allowed only at once");
+        hasVoted[_electionId][msg.sender] = true;
+        candidates[_electionId][_candidateId].votingCount++;
+        emit Voted(_electionId, _candidateId, msg.sender);
+    }
+
+    function getResult(uint256 _electionId) 
+        external  
+        view 
+        returns(uint256, string memory, string memory)
+    {
+        require(elections[_electionId].id != 0, "Election does not exist");
+        require(!elections[_electionId].isActive, "Election is not complete yet");
+        require(candidateCount[_electionId] != 0, "no candidate");
+        uint256 maxVote;
+        string memory winnerPartyName;
+        string memory winnerName;
+
+        for(uint256 i=1; i<= candidateCount[_electionId];){
+            Candidate storage c = candidates[_electionId][i];
+            if(c.votingCount > maxVote){
+                maxVote = c.votingCount;
+                winnerPartyName = c.partyName;
+                winnerName = c.name;
+            }
+            unchecked { i++; }
+        }
+        return (maxVote, winnerPartyName, winnerName);
+    }
 
 }
