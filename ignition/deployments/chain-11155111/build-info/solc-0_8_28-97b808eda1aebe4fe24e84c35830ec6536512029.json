@@ -1,0 +1,40 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-97b808eda1aebe4fe24e84c35830ec6536512029",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "compilerType": "solc",
+  "userSourceNameMap": {
+    "contracts/ElectionVoting.sol": "project/contracts/ElectionVoting.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/ElectionVoting.sol": {
+        "content": "// SPDX-License-Identifier: MIT\r\n\r\npragma solidity ^0.8.28;\r\n\r\ncontract ElectionVoting {\r\n\r\n    address public immutable owner;\r\n\r\n    constructor(){\r\n        owner = msg.sender;\r\n    }\r\n\r\n    struct Election{\r\n        uint256 id;\r\n        string name;\r\n        bool isActive;\r\n    }\r\n\r\n    struct Candidate{\r\n        uint256 id;\r\n        string partyName;\r\n        string name;\r\n        uint256 votingCount;\r\n    }\r\n\r\n    mapping(uint256 => Election) public elections;\r\n    event CreateElection(uint id, string name, bool isActive);\r\n    mapping(uint256 => mapping(uint256 => Candidate)) public candidates;\r\n    event CreateCandidate(uint elecId, uint candidId);\r\n    mapping(uint256 => uint256) public candidateCount;\r\n    mapping(uint256 => mapping(address => bool)) hasVoted;\r\n    event Voted(uint256 elecId, uint candidId, address voter );\r\n\r\n\r\n\r\n    function createElection( \r\n        uint256 _id,\r\n        string calldata _name \r\n    ) external {\r\n        require(elections[_id].id == 0, \"Election already Exist\");\r\n        elections[_id] = Election(_id, _name, false);\r\n        emit CreateElection(_id, _name, false);\r\n    }\r\n\r\n    function startElection(uint256 _id) external {\r\n        require(elections[_id].id != 0, \"Election does not exist\");\r\n        require(!elections[_id].isActive, \"Election already started\");\r\n        elections[_id].isActive = true;\r\n    }\r\n\r\n    function stopElection(uint256 _id) external {\r\n        require(elections[_id].id != 0, \"Election does not exist\");\r\n        require(elections[_id].isActive  , \"Elections already completed\");\r\n        elections[_id].isActive = false; \r\n    }\r\n\r\n    function applyCandidate(\r\n        uint256 _electionId, \r\n        string calldata _partyName, \r\n        string calldata _name\r\n    ) external {\r\n        require(elections[_electionId].id != 0, \"Election does not exist\");\r\n        require(!elections[_electionId].isActive, \"Election is already started \");\r\n        uint256 candidId = ++candidateCount[_electionId];\r\n        require(candidates[_electionId][candidId].id != 0, \"Candidate already exist\");\r\n        candidates[_electionId][candidId] = Candidate(candidId, _partyName, _name, 0);\r\n        emit CreateCandidate(_electionId, candidId); \r\n    }\r\n\r\n    function voteCandidate(\r\n        uint256 _electionId, \r\n        uint256 _candidateId\r\n    ) external {\r\n        require(elections[_electionId].id != 0, \"Election does not exist\");\r\n        require(elections[_electionId].isActive, \"Election is not active yet\");\r\n        require(!hasVoted[_electionId][msg.sender], \"Vote allowed only at once\");\r\n        hasVoted[_electionId][msg.sender] = true;\r\n        candidates[_electionId][_candidateId].votingCount++;\r\n        emit Voted(_electionId, _candidateId, msg.sender);\r\n    }\r\n\r\n    function getResult(uint256 _electionId) \r\n        external  \r\n        view \r\n        returns(uint256, string memory, string memory)\r\n    {\r\n        require(elections[_electionId].id != 0, \"Election does not exist\");\r\n        require(!elections[_electionId].isActive, \"Election is not complete yet\");\r\n        require(candidateCount[_electionId] != 0, \"no candidate\");\r\n        uint256 maxVote;\r\n        string memory winnerPartyName;\r\n        string memory winnerName;\r\n\r\n        for(uint256 i=1; i<= candidateCount[_electionId];){\r\n            Candidate storage c = candidates[_electionId][i];\r\n            if(c.votingCount > maxVote){\r\n                maxVote = c.votingCount;\r\n                winnerPartyName = c.partyName;\r\n                winnerName = c.name;\r\n            }\r\n            unchecked { i++; }\r\n        }\r\n        return (maxVote, winnerPartyName, winnerName);\r\n    }\r\n\r\n}"
+      }
+    }
+  }
+}
