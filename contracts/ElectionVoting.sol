@@ -25,9 +25,12 @@ contract ElectionVoting {
 
     mapping(uint256 => Election) public elections;
     event CreateElection(uint id, string name, bool isActive);
+
     mapping(uint256 => mapping(uint256 => Candidate)) public candidates;
     event CreateCandidate(uint elecId, uint candidId);
+
     mapping(uint256 => uint256) public candidateCount;
+    
     mapping(uint256 => mapping(address => bool)) hasVoted;
     event Voted(uint256 elecId, uint candidId, address voter );
 
