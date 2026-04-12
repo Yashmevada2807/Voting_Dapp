@@ -14,3 +14,12 @@ export const getContract = async (useSigner = false) => {
     
     return new ethers.Contract(contractAddress, contractABI, provider);
 }
+
+export const getUserAddress = async () => {
+    if(!window.ethereum) throw new Error("Metamask not found");
+
+    const provider = new ethers.BrowserProvider(window.ethereum)
+    const signer = await provider.getSigner()
+
+    return await signer.getAddress();
+}
