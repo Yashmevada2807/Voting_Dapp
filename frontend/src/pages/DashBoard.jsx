@@ -1,6 +1,6 @@
 import ElectionCard from "../components/cards/ElectionCard";
-import { getContract } from "../../services/contract";
-import { useState } from "react";
+import { getContract } from "../services/contract";
+import { useEffect, useState } from "react";
 
 export default function Dashboard() {
 
