@@ -5,7 +5,7 @@ pragma solidity ^0.8.28;
 contract ElectionVoting {
 
     address public immutable owner;
-
+    uint256 public electionCount;
     constructor(){
         owner = msg.sender;
     }
@@ -37,12 +37,12 @@ contract ElectionVoting {
 
 
     function createElection( 
-        uint256 _id,
         string calldata _name 
     ) external {
-        require(elections[_id].id == 0, "Election already Exist");
-        elections[_id] = Election(_id, _name, false);
-        emit CreateElection(_id, _name, false);
+        electionCount++;
+        require(elections[electionCount].id == 0, "Election already Exist");
+        elections[electionCount] = Election(electionCount, _name, false);
+        emit CreateElection(electionCount, _name, false);
     }
 
     function startElection(uint256 _id) external {
