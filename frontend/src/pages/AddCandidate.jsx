@@ -23,7 +23,7 @@ export default function AddCandidate() {
     const contract = await getContract(true)
     try {
       const createCandidate = await contract.applyCandidate(
-        formData.electionId,
+        BigInt(formData.electionId),
         formData.partyName,
         formData.candidateName
       )
@@ -51,6 +51,7 @@ export default function AddCandidate() {
         value = {formData.partyName}
         />
         <Input 
+        onChange = {(e) => handleSubmit(e, "candidateName")}
         placeholder="Candidate Name"
         value = {formData.candidateName} 
         />
