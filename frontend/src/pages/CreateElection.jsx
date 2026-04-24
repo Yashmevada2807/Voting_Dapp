@@ -7,7 +7,6 @@ import { useState } from "react";
 export default function CreateElection() {
 
   const [formData, setFormData ] = useState({
-    electionId : "",
     electionName : "",
   })
 
@@ -21,9 +20,10 @@ export default function CreateElection() {
 
   async function createElections() {
     const election = await getContract(true)
+
+    console.log(election.interface.fragments);
     try {
       const sendToBlockchain = await election.createElection(
-        formData.electionId,
         formData.electionName,
       )
 
@@ -40,11 +40,11 @@ export default function CreateElection() {
     <div className="p-6 max-w-xl mx-auto">
       <Card>
         <h2 className="text-xl font-semibold mb-4">Create Election</h2>
-        <Input 
+        {/* <Input 
         onChange = {(e) => handleChange(e, "electionId")}
         placeholder="Election Id"
-        value = {Number(formData.electionId)}
-        />
+        value = {formData.electionId}
+        /> */}
         <Input 
         onChange = {(e) => handleChange(e, "electionName")}
         placeholder="Election Name"
