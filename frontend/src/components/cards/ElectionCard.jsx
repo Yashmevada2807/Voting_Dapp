@@ -7,7 +7,7 @@ export default function ElectionCard({ electionId }) {
   const [electionData, setElectionData] = useState(null)
 
   useEffect(() => {
-    const loadDate = async () => {
+    const loadData = async () => {
       if (!electionId) return;
 
       try {
@@ -25,8 +25,36 @@ export default function ElectionCard({ electionId }) {
         console.error(`Error fetching Election #${electionId}:`, error);
       }
     }
-    loadDate()
+    loadData()
   }, [electionId])
+
+  const startElection = async (electionId) =>{
+    if(!electionId) return;
+
+    try {
+      const contract = await getContract(true);
+      const startElection = await contract.startElection(electionId)
+      await startElection.wait()
+      await loadData()
+
+    } catch (error) {
+      console.error("something went wrong election is not starting ")
+    }
+  }
+
+  const stopElection = async (electionId) => {
+    if(!electionId) return 
+
+    try {
+      const contract = await getContract(true);
+      const stopElection = await contract.stopElection(electionId);
+      await stopElection.wait()
+      await loadData()
+
+    } catch (error) {
+      console.error("something went wrong election is not stopping")
+    }
+  }
 
   if (!electionId) return null
 
@@ -43,7 +71,7 @@ export default function ElectionCard({ electionId }) {
         <div className="flex items-center gap-2">
           <span className={`h-2.5 w-2.5 rounded-full ${electionData.isActive ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></span>
           <span className="text-xs font-medium text-gray-600">
-            {electionData.isActive ? "Live" : "Ended"}
+            {electionData.isActive ? "Live" : "Not Live"}
           </span>
         </div>
       </div>
@@ -58,15 +86,16 @@ export default function ElectionCard({ electionId }) {
           : "This election has concluded."}
       </p>
 
-      {/* <button
-        onClick={() => window.location.href = `/vote?id=${election.id}`}
-        className={`w-full py-2.5 rounded-xl font-semibold transition-colors ${election.isActive
-            ? "bg-blue-600 text-white hover:bg-blue-700"
-            : "bg-gray-100 text-gray-400 cursor-not-allowed"
-          }`}
+      <button
+      onClick={() => 
+        electionData.isActive
+        ? stopElection(electionData.id)
+        : startElection(electionData.id)
+      }
+      className={`${electionData.isActive ? "px-2 py-1 bg-red-500 rounded-md text-gray-100 font-medium" : "px-2 py-1 bg-green-500 rounded-md text-gray-100 font-medium"}`}
       >
-        {election.isActive ? "View Candidates" : "View Results"}
-      </button> */}
+        {electionData.isActive ? "Stop Election": "Start Election"}
+      </button>
     </div>
   );
 }
